@@ -15,7 +15,7 @@ npm audit
 ## Current automated result
 
 - 8 test files passed.
-- 28 tests passed.
+- 27 tests passed across scoring, aggregation, exact ownership maps, UGC serialization, daily IDs, schemas, and geometry.
 - TypeScript passed.
 - ESLint passed.
 - Production Vite build passed.
@@ -38,7 +38,7 @@ npm audit
 - Open gap rejection without silent repair.
 - Endpoint snapping inside/outside 10px.
 - Boundary contour tracing and centroid touchability.
-- Runtime polygon point test and 12px outline tolerance through shared functions.
+- Runtime ownership-map acquisition and bounded 8px outline tolerance through shared functions.
 
 Additional golden fixtures to add before a broad public launch: nested region, self-intersection, boundary-touching region, 16-component maximum, antialiased 1px gap, and a highly concave region.
 

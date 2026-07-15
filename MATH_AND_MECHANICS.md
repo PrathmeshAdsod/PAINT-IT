@@ -14,6 +14,8 @@ w_i = 0.65(a_i/A) + 0.35(1/n)
 
 The sum is exactly 1 because both component distributions sum to 1. This keeps a large whale more important than a tiny window without allowing either pure pixel area or pure equal-region weighting to dominate.
 
+`a_i` is not a polygon estimate. It is the exact number of pixels owned by region `i` in the serialized 480×480 ownership map. The maps reject overlap and out-of-range indexes, so every colorable pixel contributes to exactly one region and `A = Σ a_i`.
+
 Example with areas 60 and 40:
 
 ```text
@@ -121,11 +123,11 @@ Creator strokes are simplified, endpoints snap only within 10 logical pixels, an
 5. requires 5–16 valid regions;
 6. traces boundary edges into a stable contour.
 
-Gameplay transforms pointer coordinates into logical space. A point inside a polygon selects it. A point on an outline may resolve to the nearest contour only within 12 logical pixels; larger distances are rejected.
+The detected component pixels are run-length encoded into one ownership map. Region metadata is recomputed from that map, including exact owned area and an actually owned interior touch point. Gameplay transforms pointer coordinates into logical space and reads the owner at that pixel. A point on an outline may resolve to a nearby owned pixel only within 8 logical pixels; larger distances are rejected. The same map drives the displayed fill and the completed-region counter, so acquisition, painting, completion, and score area cannot disagree.
 
 ## Physics policy
 
-Phaser input determines the touched logical point; deterministic geometry determines the region. Phaser tweens, camera shake, and splash circles are cosmetic only. Physics or animation never decides a color, score, vote, or fill.
+Phaser input determines the touched logical point; the deterministic ownership map determines the region. Phaser alpha tweens and camera feedback are cosmetic only. Physics or animation never decides a color, score, vote, completion, or fill.
 
 ## Anti-cheat limitations
 

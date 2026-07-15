@@ -61,7 +61,7 @@ The second challenge was fair social aggregation. Duplicate retries, practice at
 - Creator content is constrained without removing authorship.
 - Empty and one-player communities work honestly; no fake people, ranks, or percentages appear.
 - Feed preview stays light because Phaser and Creator Studio load only after expansion.
-- 28 automated tests, strict type-check, lint, production build, and dependency audit pass.
+- 27 automated tests, strict type-check, lint, production build, and dependency audit pass.
 
 ## Lessons learned
 
@@ -70,8 +70,8 @@ Cosmetic motion should communicate state but never own truth. Phaser makes the c
 ## What is next
 
 - More original official illustration packs while preserving the tested region contract.
-- Authenticated server draft sync and version history for creators.
-- Stronger transactional grouping for first-attempt derivative counters.
+- Creator version history and explicit fork/update workflows; authenticated server draft sync is already implemented.
+- Live contention and failure-injection verification of the watched first-attempt transaction.
 - Moderator report dashboard and live publishing cooldown tuning.
 - Weekly themed reveals driven by subreddit culture, not a currency economy.
 

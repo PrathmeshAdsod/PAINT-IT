@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import type { UiResponse } from '@devvit/web/shared';
-import { context } from '@devvit/web/server';
+import { context, redis } from '@devvit/web/server';
 import { getDailyChallenge } from '../../shared/challenges';
 import { createPost } from '../core/post';
 
@@ -27,4 +27,13 @@ menu.post('/publish-daily', async (c) => {
     console.error('PAINT-IT daily publication failed', cause);
     return c.json<UiResponse>({ showToast: 'The next daily memory could not be published.' }, 500);
   }
+});
+
+menu.post('/hide-challenge', async (c) => {
+  const challengeId = context.postData && typeof context.postData.challengeId === 'string'
+    ? context.postData.challengeId
+    : null;
+  if (!challengeId) return c.json<UiResponse>({ showToast: 'This post has no PAINT-IT challenge ID.' }, 400);
+  await redis.hSet('paint-it:hidden-challenges', { [challengeId]: JSON.stringify({ hiddenAt: Date.now(), postId: context.postId ?? null }) });
+  return c.json<UiResponse>({ showToast: 'Challenge hidden from play and discovery.' }, 200);
 });

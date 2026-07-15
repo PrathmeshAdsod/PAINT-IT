@@ -22,19 +22,19 @@ The inline entry loads React, fonts, icons, and a static challenge fixture—not
 
 - `game.tsx`: navigation between home, ranked/practice play, creator, reveal, and archive.
 - `GameFlow.tsx`: attempt state machine: loading → flash → drain → paint/peek → submit → result.
-- `PaintCanvas.tsx`: Phaser lifecycle, deterministic polygon hit testing, clipped fills, touch/mouse input, drag drop, splash tween, reduced-motion path, and focus highlight.
-- `CreatorStudio.tsx`: vector strokes, eraser, history, autosave, rasterization, flood-fill detection, color assignment, serialization, playability test, and publication.
+- `PaintCanvas.tsx`: Phaser lifecycle, deterministic pixel-ownership hit testing, exact ownership-mask fills, touch/mouse input, drag drop, reduced-motion path, and focus highlight.
+- `CreatorStudio.tsx`: vector strokes, eraser, history, local/server autosave, rasterization, flood-fill detection, color assignment, serialization, mandatory solver playtest, and retry-safe publication.
 - `RevealScreen.tsx`: original/collective comparison and honest insights.
-- `api.ts`: server transport plus clearly scoped local-development fallback.
+- `api.ts`: server transport plus an intentionally scoped local-development simulation; production failures stay visible and retryable.
 
 ## Server
 
-- `/api/init`: identity, current daily challenge, sample size.
+- `/api/init`: identity, the post-bound community challenge or date-scoped daily challenge, and sample size.
 - `/api/attempt/start`: server ID/timestamp and immutable challenge version.
 - `/api/attempt/:id/peek`: server-enforced maximum of two.
 - `/api/attempt/submit`: validation, server time, scoring, idempotency, first-attempt claim, vote increments, perfect counter, leaderboard.
 - `/api/reveal/:id`: read/finalize deterministic reveal.
-- `/api/creator/publish`: sanitize, SHA-256 verification, runtime challenge validation, immutable `hSetNX`, custom-post creation.
+- `/api/creator/publish`: sanitize, SHA-256 verification, exact ownership validation, immutable `hSetNX`, retry-safe post lock, custom-post creation.
 - `/internal/menu/*`: moderator post creation.
 - `/internal/scheduler/finalize-reveals`: bounded scheduled finalization.
 
@@ -56,7 +56,7 @@ sequenceDiagram
   C->>S: Submit assignments + idempotency key
   S->>R: Read attempt/challenge
   S->>S: Validate and recompute score
-  S->>R: Claim first attempt with hSetNX
+  S->>R: WATCH first-attempt key and queue votes/rank atomically
   R-->>S: first or repeat
   S->>R: Atomic counters and leaderboard if first
   S-->>C: Result
@@ -76,21 +76,21 @@ Official Redis documentation states 500MB per installation and 5MB per request. 
 - Sample/perfect counts: numeric strings.
 - Final reveal: immutable JSON string.
 
-Creator drawings start as normalized vector strokes. Published runtime geometry is stored as bounded region contours plus metadata and a compact generated raster. A future larger asset format should use `redisCompressed` without mixing clients on one key.
+Creator drawings start as normalized vector strokes. Published runtime geometry stores bounded contours for outlines plus a run-length encoded 480×480 ownership map. That map is the single source for acquisition, fill, completion, touchability metadata, and score area. A future larger asset format should use `redisCompressed` without mixing clients on one key.
 
 ## Concurrency and idempotency
 
-`hSetNX` is the atomic uniqueness gate for one first attempt per user and challenge version. Single-command increments and sorted-set writes are atomic. Submit idempotency is checked before mutation and persisted with the result. A production hardening follow-up can group the uniqueness claim and all derivative increments in a Redis transaction to guarantee all-or-nothing behavior under a quota failure; current failure handling never awards a client-computed score.
+First-attempt ownership, every region vote, the mistake signature, sample/perfect counters, and the leaderboard write execute in one watched Redis transaction. A competing submission retries the transaction and cannot partially update collective state. Submit idempotency is checked before mutation and the stable client idempotency key returns the original result on retry.
 
 Reveal finalization is a pure function of immutable challenge data and vote counters. Scheduled and read-triggered paths use the same function, so retry order cannot change the image.
 
 ## Region encoding
 
-Official fixtures use polygon contours over an authored raster image. Creator regions are detected from a binary outline map, then traced from pixel boundary edges into simplified contours capped at 128 points. Runtime assignment persists palette indexes only; particle state is never stored.
+Official and creator challenges serialize one non-overlapping pixel-ownership map. Official contours are rasterized deterministically; when authored contours overlap, the smallest-area detail owns the pixel. Creator regions come directly from 4-connected flood-fill components. Contours remain useful for outlines and diagnostics, but pointer acquisition, fills, completion counts, and score weights all use the ownership map. Runtime assignment persists palette indexes only; animation state is never stored.
 
 ## Phaser/React boundary
 
-React owns screens, accessibility, controls, forms, and authoritative client state. Phaser owns the interactive art surface, scaled input, visual fills, splash/camera feedback, and lifecycle cleanup. React sends assignments through Phaser's game event emitter; Phaser returns only a region index. Shared geometry independently verifies the region.
+React owns screens, accessibility, controls, forms, and authoritative client state. Phaser owns the interactive art surface, scaled input, ownership-mask fills, camera feedback, and lifecycle cleanup. React sends assignments through Phaser's game event emitter; Phaser returns only a region index. The shared ownership decoder validates the same map on client and server.
 
 ## Scheduling
 
@@ -111,7 +111,7 @@ React owns screens, accessibility, controls, forms, and authoritative client sta
 
 - Feed and expanded entrypoints build separately.
 - Phaser/creator modules load on demand.
-- 5–16 regions and 128 contour points per region bound rendering and hit testing.
-- Particle objects destroy after their tween; the Phaser game is destroyed on unmount.
+- 5–16 regions, 128 contour points per region, and one bounded 480×480 ownership map constrain rendering and hit testing.
+- Region alpha tweens and the Phaser game are destroyed on unmount; no unbounded particles or physics bodies exist.
 - Pointer samples are distance-throttled and paths simplified.
 - No continuous physics simulation or unbounded emitter exists.

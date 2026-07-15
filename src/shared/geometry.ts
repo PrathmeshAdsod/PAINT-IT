@@ -166,10 +166,21 @@ export const detectEnclosedRegions = (
         }
       }
     }
+    const meanX = sumX / pixels.length;
+    const meanY = sumY / pixels.length;
+    const interiorPixel = pixels.reduce((best, candidate) => {
+      const bestX = best % width;
+      const bestY = Math.floor(best / width);
+      const candidateX = candidate % width;
+      const candidateY = Math.floor(candidate / width);
+      const bestDistance = (bestX - meanX) ** 2 + (bestY - meanY) ** 2;
+      const candidateDistance = (candidateX - meanX) ** 2 + (candidateY - meanY) ** 2;
+      return candidateDistance < bestDistance ? candidate : best;
+    }, pixels[0]!);
     components.push({
       id: components.length,
       area: pixels.length,
-      centroid: { x: sumX / pixels.length, y: sumY / pixels.length },
+      centroid: { x: (interiorPixel % width) + 0.5, y: Math.floor(interiorPixel / width) + 0.5 },
       bounds: { minX, minY, maxX, maxY },
       pixels,
     });

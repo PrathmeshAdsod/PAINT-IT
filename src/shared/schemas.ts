@@ -28,12 +28,19 @@ export const challengeSchema = z.object({
     centroid: pointSchema,
     polygon: z.array(pointSchema).min(3).max(128),
   })).min(5).max(16),
+  regionRuns: z.array(z.array(z.number().int().nonnegative()).min(2).refine(
+    (runs) => runs.length % 2 === 0,
+    { message: 'Region runs must contain start/length pairs.' }
+  )).min(5).max(16),
   targetAssignments: z.array(z.number().int().nonnegative()).min(5).max(16),
   integrityHash: z.string().regex(/^[a-f0-9]{64}$/),
   formulaVersion: z.literal('score-v1'),
 }).superRefine((challenge, context) => {
   if (challenge.targetAssignments.length !== challenge.regions.length) {
     context.addIssue({ code: 'custom', message: 'Every region needs a target color.' });
+  }
+  if (challenge.regionRuns.length !== challenge.regions.length) {
+    context.addIssue({ code: 'custom', message: 'Every region needs one ownership encoding.' });
   }
   if (challenge.targetAssignments.some((color) => color >= challenge.palette.length)) {
     context.addIssue({ code: 'custom', message: 'Target assignment uses an unknown color.' });
@@ -86,9 +93,31 @@ export const attemptResultSchema = z.object({
   rank: z.number().int().positive().nullable(),
 });
 
+export const collectiveRevealSchema = z.object({
+  challengeId: z.string().min(1),
+  sampleSize: z.number().int().nonnegative(),
+  assignments: z.array(z.number().int().nonnegative()),
+  confidence: z.array(z.number().min(0).max(1)),
+  originalMatchRate: z.array(z.number().min(0).max(1)),
+  tiedRegions: z.array(z.number().int().nonnegative()),
+  collectiveAccuracy: z.number().min(0).max(1),
+  perfectRecallRate: z.number().min(0).max(1),
+  mostForgottenRegion: z.number().int().nonnegative().nullable(),
+  strongestRememberedRegion: z.number().int().nonnegative().nullable(),
+  mostConfusedPair: z.object({ target: z.number().int().nonnegative(), chosen: z.number().int().nonnegative(), count: z.number().int().positive() }).nullable(),
+});
+
 export const publishChallengeSchema = z.object({
   title: z.string().trim().min(3).max(48).regex(/^[\p{L}\p{N} .,'!?&()-]+$/u),
   prompt: z.string().trim().max(96),
   serializedChallenge: z.string().min(10).max(220_000),
   integrityHash: z.string().regex(/^[a-f0-9]{64}$/),
+});
+
+export const reportChallengeSchema = z.object({
+  reason: z.enum(['offensive', 'spam', 'broken', 'other']),
+});
+
+export const creatorDraftPayloadSchema = z.object({
+  serializedDraft: z.string().min(2).max(350_000),
 });

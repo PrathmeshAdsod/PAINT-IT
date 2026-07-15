@@ -20,7 +20,7 @@ import {
   IconSparkles,
   IconUsers,
 } from '@tabler/icons-react';
-import { challengeArchive, loadApp, type InitData } from './api';
+import { challengeArchive, loadApp, loadLocalPublishedChallenges, type InitData } from './api';
 import type { Challenge } from '../shared/types';
 
 const GameFlow = lazy(async () => ({ default: (await import('./game/GameFlow')).GameFlow }));
@@ -64,31 +64,44 @@ const Home = ({ data, reducedMotion, onPlay, onCreator, onReveal, onArchive, onT
       <div><span className="eyebrow">THE HOOK</span><h2>One scene today. A collective memory tomorrow.</h2><p>Return after the reveal to see which colors survived—and which became a community inside joke.</p></div>
       <button className="secondary-button" onClick={onReveal}>View latest reveal <IconChevronRight /></button>
     </section>
-    <footer className="site-footer"><span>Built for Reddit with Devvit Web + Phaser</span><span><IconFlame /> Daily memory streaks begin after your first ranked attempt</span></footer>
+    <footer className="site-footer"><span>Built for Reddit with Devvit Web + Phaser</span><span><IconFlame /> Only your first ranked memory shapes the community</span></footer>
   </main>
 );
 
-const Archive = ({ onSelect, onBack }: Readonly<{ onSelect: (challenge: Challenge) => void; onBack: () => void }>) => (
-  <main className="archive-screen screen-shell">
+const Archive = ({ challenges, onSelect, onBack }: Readonly<{ challenges: readonly Challenge[]; onSelect: (challenge: Challenge) => void; onBack: () => void }>) => {
+  const communityCount = challenges.filter((challenge) => challenge.sourceType === 'community').length;
+  return <main className="archive-screen screen-shell">
     <div className="screen-topline"><button className="icon-button" onClick={onBack} aria-label="Back"><IconChevronRight className="back-chevron" /></button><span className="eyebrow">PRACTICE ARCHIVE</span><IconMoonStars /></div>
     <header><h1>Memories worth revisiting</h1><p>Practice attempts never alter rankings or collective totals.</p></header>
-    <div className="archive-grid">{challengeArchive().map((challenge, index) => <button key={challenge.id} onClick={() => onSelect(challenge)} className="archive-card"><img src={challenge.imageUrl} alt="" /><div><span>DAY {String(index + 1).padStart(2, '0')} · {challenge.difficulty}</span><h2>{challenge.title}</h2><p>{challenge.prompt}</p></div><IconChevronRight /></button>)}</div>
+    <div className="archive-grid">{challenges.map((challenge, index) => <button key={challenge.id} onClick={() => onSelect(challenge)} className="archive-card"><img src={challenge.imageUrl} alt="" /><div><span>{challenge.sourceType === 'community' ? 'COMMUNITY' : `DAY ${String(index - communityCount + 1).padStart(2, '0')}`} · {challenge.difficulty}</span><h2>{challenge.title}</h2><p>{challenge.prompt}</p></div><IconChevronRight /></button>)}</div>
   </main>
-);
+};
 
 export const App = () => {
   const [data, setData] = useState<InitData | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [loadNonce, setLoadNonce] = useState(0);
   const [screen, setScreen] = useState<Screen>('home');
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [attemptType, setAttemptType] = useState<'ranked' | 'practice'>('ranked');
   const [firstAttempt, setFirstAttempt] = useState<readonly number[] | null>(null);
+  const [communityChallenges, setCommunityChallenges] = useState<readonly Challenge[]>(() => loadLocalPublishedChallenges());
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  useEffect(() => { void loadApp().then((loaded) => { setData(loaded); setChallenge(loaded.challenge); }); }, []);
+  useEffect(() => {
+    let active = true;
+    void loadApp().then((loaded) => {
+      if (!active) return;
+      setData(loaded);
+      setChallenge(loaded.challenge);
+    }).catch(() => { if (active) setLoadError(true); });
+    return () => { active = false; };
+  }, [loadNonce]);
+  if (loadError) return <main className="loading-screen"><span className="brand"><span>PAINT</span><i>IT</i></span><p>This memory could not load. No attempt was consumed.</p><button className="primary-button" onClick={() => { setLoadError(false); setLoadNonce((value) => value + 1); }}>Retry</button></main>;
   if (!data || !challenge) return <div className="loading-screen"><span className="brand"><span>PAINT</span><i>IT</i></span><p>Preparing today's paper…</p></div>;
   if (screen === 'game') return <Suspense fallback={<div className="loading-screen"><p>Mixing the paints…</p></div>}><GameFlow challenge={challenge} attemptType={attemptType} reducedMotion={reducedMotion} onExit={() => setScreen('home')} onReveal={(assignments) => { setFirstAttempt(assignments); setScreen('reveal'); }} /></Suspense>;
-  if (screen === 'creator') return <Suspense fallback={<div className="loading-screen"><p>Opening the studio…</p></div>}><CreatorStudio reducedMotion={reducedMotion} onExit={() => setScreen('home')} /></Suspense>;
+  if (screen === 'creator') return <Suspense fallback={<div className="loading-screen"><p>Opening the studio…</p></div>}><CreatorStudio reducedMotion={reducedMotion} onExit={() => setScreen('home')} onPublished={(published) => { setCommunityChallenges((current) => [published, ...current.filter((item) => item.id !== published.id)]); setChallenge(published); setAttemptType('ranked'); setScreen('game'); }} /></Suspense>;
   if (screen === 'reveal') return <Suspense fallback={<div className="loading-screen"><p>Gathering the memories…</p></div>}><RevealScreen challenge={challenge} firstAttempt={firstAttempt} reducedMotion={reducedMotion} onBack={() => setScreen('home')} /></Suspense>;
-  if (screen === 'archive') return <Archive onBack={() => setScreen('home')} onSelect={(selected) => { setChallenge(selected); setAttemptType('practice'); setScreen('game'); }} />;
+  if (screen === 'archive') return <Archive challenges={[...communityChallenges, ...challengeArchive()]} onBack={() => setScreen('home')} onSelect={(selected) => { setChallenge(selected); setAttemptType('practice'); setScreen('game'); }} />;
   return <Home data={data} reducedMotion={reducedMotion} onPlay={() => { setChallenge(data.challenge); setAttemptType('ranked'); setScreen('game'); }} onCreator={() => setScreen('creator')} onReveal={() => setScreen('reveal')} onArchive={() => setScreen('archive')} onToggleMotion={() => setReducedMotion((value) => !value)} />;
 };
 

@@ -12,9 +12,12 @@ import {
 } from '@tabler/icons-react';
 import { z } from 'zod';
 import { PALETTE } from '../../shared/challenges';
-import { detectEnclosedRegions, pointInPolygon, simplifyPath, snapPathEndpoints, traceRegionContour, type DetectedRegion } from '../../shared/geometry';
+import { detectEnclosedRegions, simplifyPath, snapPathEndpoints, traceRegionContour, type DetectedRegion } from '../../shared/geometry';
 import { challengeSchema } from '../../shared/schemas';
+import { EMPTY_REGION, encodeOwnershipMap } from '../../shared/ownership';
 import type { Challenge, Point } from '../../shared/types';
+import { loadRemoteCreatorDraft, publishCreatorChallenge, saveRemoteCreatorDraft } from '../api';
+import { GameFlow } from '../game/GameFlow';
 import { PaintCanvas } from '../game/PaintCanvas';
 
 type Tool = 'pencil' | 'eraser';
@@ -23,12 +26,34 @@ type Stroke = Readonly<{ id: string; points: readonly Point[] }>;
 type CreatorStudioProps = Readonly<{
   reducedMotion: boolean;
   onExit: () => void;
+  onPublished: (challenge: Challenge) => void;
 }>;
 
 const strokeSchema = z.array(z.object({
   id: z.string(),
   points: z.array(z.object({ x: z.number(), y: z.number() })).min(2),
 })).max(200);
+
+const creatorDraftSchema = z.object({
+  version: z.literal(1),
+  strokes: strokeSchema,
+  title: z.string().max(48),
+  prompt: z.string().max(96),
+  regionColors: z.array(z.number().int().min(-1).max(7)).max(16),
+  savedAt: z.number().int().nonnegative(),
+});
+
+const loadCreatorDraft = (): z.infer<typeof creatorDraftSchema> | null => {
+  try {
+    const value = localStorage.getItem('paint-it:creator-draft');
+    if (!value) return null;
+    const parsed: unknown = JSON.parse(value);
+    const result = creatorDraftSchema.safeParse(parsed);
+    return result.success ? result.data : null;
+  } catch {
+    return null;
+  }
+};
 
 const LOGICAL_SIZE = 480;
 
@@ -55,21 +80,16 @@ const hexToRgb = (hex: string): readonly [number, number, number] => [
   Number.parseInt(hex.slice(5, 7), 16),
 ];
 
-export const CreatorStudio = ({ reducedMotion, onExit }: CreatorStudioProps) => {
+export const CreatorStudio = ({ reducedMotion, onExit, onPublished }: CreatorStudioProps) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const regionMapRef = useRef<Uint8Array | null>(null);
   const activeStrokeRef = useRef<Point[]>([]);
+  const hadLocalDraft = Boolean(localStorage.getItem('paint-it:creator-draft'));
+  const restoredColorsRef = useRef(loadCreatorDraft()?.regionColors ?? []);
   const [stage, setStage] = useState(1);
   const [tool, setTool] = useState<Tool>('pencil');
   const [strokes, setStrokes] = useState<Stroke[]>(() => {
-    try {
-      const saved = localStorage.getItem('paint-it:creator-draft');
-      if (!saved) return [];
-      const parsed = strokeSchema.safeParse(JSON.parse(saved));
-      return parsed.success ? parsed.data : [];
-    } catch {
-      return [];
-    }
+    return loadCreatorDraft()?.strokes ?? [];
   });
   const [undoStack, setUndoStack] = useState<Stroke[][]>([]);
   const [redoStack, setRedoStack] = useState<Stroke[][]>([]);
@@ -83,14 +103,56 @@ export const CreatorStudio = ({ reducedMotion, onExit }: CreatorStudioProps) => 
   const [testChallenge, setTestChallenge] = useState<Challenge | null>(null);
   const [tested, setTested] = useState(false);
   const [testAssignments, setTestAssignments] = useState<number[]>([]);
-  const [title, setTitle] = useState('Mountain Morning');
-  const [prompt, setPrompt] = useState('Which colors stayed with you?');
-  const [publishState, setPublishState] = useState<'idle' | 'publishing' | 'published'>('idle');
+  const [title, setTitle] = useState(() => loadCreatorDraft()?.title ?? 'Mountain Morning');
+  const [prompt, setPrompt] = useState(() => loadCreatorDraft()?.prompt ?? 'Which colors stayed with you?');
+  const [savedAt, setSavedAt] = useState(() => loadCreatorDraft()?.savedAt ?? Date.now());
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [draftReady, setDraftReady] = useState(import.meta.env.DEV || hadLocalDraft);
+  const [draftSync, setDraftSync] = useState<'local' | 'syncing' | 'synced' | 'offline'>(import.meta.env.DEV ? 'local' : 'syncing');
+  const [publishState, setPublishState] = useState<'idle' | 'publishing' | 'published' | 'failed'>('idle');
+  const [publishedChallenge, setPublishedChallenge] = useState<Challenge | null>(null);
+  const [publishError, setPublishError] = useState<string | null>(null);
 
   useEffect(() => {
-    const timeout = window.setTimeout(() => localStorage.setItem('paint-it:creator-draft', JSON.stringify(strokes)), 250);
+    if (hadLocalDraft || import.meta.env.DEV) return;
+    let active = true;
+    void loadRemoteCreatorDraft().then((serialized) => {
+      if (!active) return;
+      if (serialized) {
+        const value: unknown = JSON.parse(serialized);
+        const restored = creatorDraftSchema.safeParse(value);
+        if (restored.success) {
+          setStrokes(restored.data.strokes);
+          setTitle(restored.data.title);
+          setPrompt(restored.data.prompt);
+          restoredColorsRef.current = restored.data.regionColors;
+          setSavedAt(restored.data.savedAt);
+        }
+      }
+      setDraftSync('synced');
+      setDraftReady(true);
+    }).catch(() => {
+      if (!active) return;
+      setDraftSync('offline');
+      setDraftReady(true);
+    });
+    return () => { active = false; };
+  }, [hadLocalDraft]);
+
+  useEffect(() => {
+    if (!draftReady) return;
+    const timeout = window.setTimeout(() => {
+      const timestamp = Date.now();
+      const serialized = JSON.stringify({ version: 1, strokes, title, prompt, regionColors, savedAt: timestamp });
+      localStorage.setItem('paint-it:creator-draft', serialized);
+      setSavedAt(timestamp);
+      if (!import.meta.env.DEV) {
+        setDraftSync('syncing');
+        void saveRemoteCreatorDraft(serialized).then(() => setDraftSync('synced')).catch(() => setDraftSync('offline'));
+      }
+    }, 350);
     return () => window.clearTimeout(timeout);
-  }, [strokes]);
+  }, [draftReady, strokes, title, prompt, regionColors]);
 
   const drawStrokes = (canvas: HTMLCanvasElement, fillRegions = stage >= 3) => {
     const context = canvas.getContext('2d');
@@ -229,7 +291,9 @@ export const CreatorStudio = ({ reducedMotion, onExit }: CreatorStudioProps) => 
     const map = new Uint8Array(LOGICAL_SIZE * LOGICAL_SIZE);
     result.regions.forEach((region, regionIndex) => region.pixels.forEach((pixel) => { map[pixel] = regionIndex + 1; }));
     regionMapRef.current = map;
-    setRegionColors(result.regions.map(() => -1));
+    const restoredColors = restoredColorsRef.current;
+    setRegionColors(restoredColors.length === result.regions.length ? [...restoredColors] : result.regions.map(() => -1));
+    restoredColorsRef.current = [];
     setStage(3);
   };
 
@@ -239,6 +303,9 @@ export const CreatorStudio = ({ reducedMotion, onExit }: CreatorStudioProps) => 
     const canvas = canvasRef.current;
     if (!canvas || !allColored) return null;
     drawStrokes(canvas, true);
+    const ownership = new Int16Array(LOGICAL_SIZE * LOGICAL_SIZE);
+    ownership.fill(EMPTY_REGION);
+    regions.forEach((region, regionId) => region.pixels.forEach((pixel) => { ownership[pixel] = regionId; }));
     const challenge: Challenge = {
       id: `community-${crypto.randomUUID()}`,
       version: 1,
@@ -260,6 +327,7 @@ export const CreatorStudio = ({ reducedMotion, onExit }: CreatorStudioProps) => 
         centroid: region.centroid,
         polygon: traceRegionContour(region, LOGICAL_SIZE),
       })),
+      regionRuns: encodeOwnershipMap(ownership, regions.length),
       targetAssignments: regionColors,
       integrityHash: '0'.repeat(64),
       formulaVersion: 'score-v1',
@@ -281,42 +349,47 @@ export const CreatorStudio = ({ reducedMotion, onExit }: CreatorStudioProps) => 
     setStage(4);
   };
 
-  const runValidation = () => {
-    if (!testChallenge) return;
-    const everyCentroidTouchable = testChallenge.regions.every((region) => pointInPolygon(region.centroid, region.polygon));
-    const paletteFits = testChallenge.palette.length >= 4 && testChallenge.palette.length <= 8;
-    if (!everyCentroidTouchable || !paletteFits) return;
-    setTestAssignments([...testChallenge.targetAssignments]);
-    window.setTimeout(() => setTested(true), reducedMotion ? 100 : 700);
-  };
-
   const publish = async () => {
     if (!tested || !serialized || !testChallenge) return;
     setPublishState('publishing');
+    setPublishError(null);
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(serialized));
     const integrityHash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
     try {
-      const response = await fetch('/api/creator/publish', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, prompt, serializedChallenge: serialized, integrityHash }),
-      });
-      if (!response.ok) throw new Error('Publish failed');
+      const published = await publishCreatorChallenge({ ...testChallenge, title, prompt }, serialized, integrityHash);
+      setPublishedChallenge(published);
+      setPublishState('published');
+      setStage(5);
     } catch {
-      localStorage.setItem(`paint-it:published:${testChallenge.id}`, JSON.stringify({ ...testChallenge, integrityHash }));
+      setPublishState('failed');
+      setPublishError('Publication failed. Your tested draft is still safe; retry when the connection is restored.');
     }
-    setPublishState('published');
-    setStage(5);
   };
 
   const usage = useMemo(() => PALETTE.map((color) => ({ color, count: regionColors.filter((value) => value === color.id).length })), [regionColors]);
+
+  if (stage === 4 && testChallenge && !tested) {
+    return (
+      <GameFlow
+        challenge={testChallenge}
+        attemptType="creator-test"
+        reducedMotion={reducedMotion}
+        onExit={() => setStage(3)}
+        onReveal={(assignments) => {
+          setTestAssignments([...assignments]);
+          setTested(true);
+        }}
+        resultActionLabel="Return to publish"
+      />
+    );
+  }
 
   return (
     <main className="creator-screen screen-shell">
       <div className="creator-header">
         <button className="icon-button" onClick={onExit} aria-label="Exit Creator Studio"><IconArrowLeft /></button>
         <div><span className="eyebrow">PAINT-IT</span><h1>Creator Studio</h1></div>
-        <span className="save-state"><IconCheck size={16} /> Draft saved</span>
+        <span className="save-state"><IconCheck size={16} /> {draftSync === 'synced' ? 'Saved to Reddit' : draftSync === 'syncing' ? 'Saving…' : draftSync === 'offline' ? 'Saved on this device' : 'Saved locally'} · {new Date(savedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
       </div>
       <ol className="stepper" aria-label="Creator steps">
         {['Draw', 'Find regions', 'Color', 'Test', 'Publish'].map((label, index) => (
@@ -354,7 +427,7 @@ export const CreatorStudio = ({ reducedMotion, onExit }: CreatorStudioProps) => 
               <div className="creator-side-panel">
                 <h3>Drawing checks</h3><p>5–16 closed regions · fixed 8px outline · no uploads or text</p>
                 <button className="secondary-button" onClick={() => { pushUndo(); setStrokes(sampleStrokes()); }}>Load sample sketch</button>
-                <button className="reset-link" onClick={() => { pushUndo(); setStrokes([]); }}><IconRefresh size={16} /> Clear</button>
+                <button className="reset-link" onClick={() => setConfirmClear(true)}><IconRefresh size={16} /> Clear</button>
               </div>
             )}
             {stage === 3 && (
@@ -363,20 +436,29 @@ export const CreatorStudio = ({ reducedMotion, onExit }: CreatorStudioProps) => 
           </div>
         )}
         {stage === 2 && <div className="detection-card"><IconSparkles /><h3>Region scan ready</h3><p>{detectionMessage}</p></div>}
-        {stage === 4 && testChallenge && (
-          <div className="test-layout"><PaintCanvas challenge={testChallenge} assignments={testAssignments} selectedColor={null} interactive={false} showReference={!tested} reducedMotion={reducedMotion} focusRegion={null} onPaint={() => undefined} /><div className="test-panel"><IconTestPipe /><h3>{tested ? 'All checks passed' : 'Test the serialized build'}</h3><ul><li>All {testChallenge.regions.length} regions are touchable</li><li>Palette fits the viewport</li><li>Geometry and target colors reload identically</li></ul><button className="primary-button" onClick={runValidation} disabled={tested}>{tested ? <><IconCheck /> Validated</> : 'Run validation'}</button></div></div>
+        {stage === 4 && testChallenge && tested && (
+          <div className="test-layout"><PaintCanvas challenge={testChallenge} assignments={testAssignments} selectedColor={null} interactive={false} showReference={false} reducedMotion={reducedMotion} focusRegion={null} onPaint={() => undefined} /><div className="test-panel"><IconTestPipe /><h3>Full playthrough passed</h3><ul><li>Serialized challenge reloaded</li><li>All {testChallenge.regions.length} regions were painted and submitted</li><li>Score and result screen completed</li></ul><button className="secondary-button" onClick={() => { setTested(false); setTestAssignments(testChallenge.regions.map(() => -1)); }}>Test again</button></div></div>
         )}
         {stage === 5 && (
-          <div className="publish-success paper-card"><IconSend /><span className="eyebrow">PUBLISHED</span><h2>Your memory challenge is ready.</h2><p>{publishState === 'published' ? 'In a Reddit playtest, PAINT-IT creates an immutable Interactive Post. Local preview saved the exact same payload as a published fixture.' : 'Preparing the post…'}</p><button className="primary-button" onClick={onExit}>Back to PAINT-IT</button></div>
+          <div className="publish-success paper-card"><IconSend /><span className="eyebrow">PUBLISHED</span><h2>Your memory challenge is ready.</h2><p>The exact tested, immutable challenge is now the playable version.</p><button className="primary-button" onClick={() => publishedChallenge && onPublished(publishedChallenge)} disabled={!publishedChallenge}>Play published challenge</button></div>
         )}
       </section>
       {stage < 5 && (
         <div className="creator-footer">
           <div className={stage === 2 && regions.length >= 5 || stage === 3 && allColored || stage === 4 && tested ? 'validation good' : 'validation'}><IconCheck /> {stage === 1 ? `${strokes.length} strokes autosaved` : stage === 2 ? detectionMessage : stage === 3 ? allColored ? 'Every region has paint' : 'Color every region to continue' : tested ? 'Exact challenge is playable' : 'Validation required'}</div>
           {stage === 1 && <button className="primary-button" onClick={() => setStage(2)}>Find regions <IconArrowRight /></button>}
-          {stage === 2 && <button className="primary-button" onClick={detect}>Detect closed regions <IconSparkles /></button>}
-          {stage === 3 && <button className="primary-button" onClick={prepareTest} disabled={!allColored}>Test challenge <IconArrowRight /></button>}
-          {stage === 4 && <div className="publish-fields"><input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={48} aria-label="Challenge title" /><input value={prompt} onChange={(event) => setPrompt(event.target.value)} maxLength={96} aria-label="Challenge prompt" /><button className="primary-button gold" onClick={() => void publish()} disabled={!tested || publishState === 'publishing'}>Publish <IconSend /></button></div>}
+          {stage === 2 && <div className="action-row"><button className="secondary-button" onClick={() => setStage(1)}><IconArrowLeft /> Back to draw</button><button className="primary-button" onClick={detect}>Detect closed regions <IconSparkles /></button></div>}
+          {stage === 3 && <div className="action-row"><button className="secondary-button" onClick={() => { setRegions([]); setRegionColors([]); setStage(1); }}><IconArrowLeft /> Edit drawing</button><button className="primary-button" onClick={prepareTest} disabled={!allColored}>Test challenge <IconArrowRight /></button></div>}
+          {stage === 4 && <div className="publish-fields"><input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={48} aria-label="Challenge title" /><input value={prompt} onChange={(event) => setPrompt(event.target.value)} maxLength={96} aria-label="Challenge prompt" /><button className="primary-button gold" onClick={() => void publish()} disabled={!tested || publishState === 'publishing'}>Publish <IconSend /></button>{publishError && <p className="form-error" role="alert">{publishError}</p>}</div>}
+        </div>
+      )}
+      {confirmClear && (
+        <div className="modal-backdrop" role="presentation">
+          <div className="confirm-card" role="dialog" aria-modal="true" aria-labelledby="clear-drawing-title">
+            <h2 id="clear-drawing-title">Clear the entire drawing?</h2>
+            <p>This removes every stroke. You can undo immediately afterward.</p>
+            <div className="action-row"><button className="secondary-button" onClick={() => setConfirmClear(false)}>Keep drawing</button><button className="danger-button" onClick={() => { pushUndo(); setStrokes([]); setRegions([]); setRegionColors([]); setConfirmClear(false); }}>Clear drawing</button></div>
+          </div>
         </div>
       )}
     </main>

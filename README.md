@@ -33,12 +33,13 @@ This is not a paint-by-number game. It is a playable experiment about what a com
 
 - Fast in-feed preview and expanded Devvit Web experience.
 - Mobile-first splash, timed reference flash, color-drain transition, repaint, results, archive, and collective reveal.
-- Phaser-powered hit testing, clipped polygon fills, splash motion, camera feedback, tap input, and drag-to-paint support.
+- Phaser-powered hit testing against one exact serialized pixel-ownership map, mask-safe fills, camera feedback, tap input, and drag-to-paint support.
 - Undo, reset confirmation, two one-second peeks, incomplete-region focus, retry-safe submission, and reduced motion.
 - Server-issued attempts, server elapsed time, server-recomputed score, idempotency, first-attempt uniqueness, Redis votes, leaderboards, and scheduled/lazy reveal finalization.
-- Creator pencil/eraser, undo/redo, local autosave, endpoint snapping, path simplification, flood-fill region detection, 5–16 region enforcement, minimum touch area, color assignment, serialized test, SHA-256 integrity, immutable publication, and moderator-created Interactive Posts.
-- Seven curated daily configurations and honest empty/small-sample states.
-- 28 automated tests covering scoring, aggregation, schemas, and geometry.
+- Creator pencil/eraser, undo/redo, local plus authenticated server drafts, endpoint snapping, path simplification, flood-fill region detection, 5–16 region enforcement, minimum touch area, color assignment, a mandatory full solver playtest, SHA-256 integrity, retry-safe immutable publication, and app-created Interactive Posts.
+- Challenge reporting, moderator hide controls, creator cooldowns, and hidden-challenge enforcement.
+- Seven distinct original daily scenes, date-scoped daily aggregates, and honest empty/small-sample states.
+- 27 automated tests covering scoring, aggregation, ownership maps, UGC serialization, daily occurrence IDs, schemas, and geometry.
 
 ## How the game stays fair
 
@@ -136,9 +137,9 @@ Follow [SETUP.md](./SETUP.md) before using these commands. `launch` submits the 
 
 - Reddit app registration, playtest installation, public post creation, and App Review require the owner's Reddit account and cannot be completed from a credential-free repository.
 - Local preview simulates a single real first attempt; cross-user Redis concurrency is exercised only inside Reddit playtest/production context.
-- The seven-day seed rotates one original illustration through seven validated color-memory configurations. Creator-published challenges provide the long-term visual variety.
+- Live Reddit verification still requires a two-account playtest so real Redis concurrency, moderator menus, post creation, and app installation context can be observed with owner credentials.
 - User-attributed post creation is not used. Community challenge posts are created by the installed app through the supported `reddit.submitCustomPost()` flow.
 
 ## License and attribution
 
-Code is available under the BSD 3-Clause License in [LICENSE](./LICENSE). The PAINT-IT whale-village artwork was generated specifically for this project. UI icons are from [Tabler Icons](https://tabler.io/icons) under the MIT license. Kalam and Nunito Sans are distributed through Fontsource under their upstream font licenses. Reddit and Devvit names remain trademarks of Reddit, Inc.
+Code is available under the BSD 3-Clause License in [LICENSE](./LICENSE). The seven official segmented scenes are original repository-native vector fixtures; the supplied design boards remain reference-only. UI icons are from [Tabler Icons](https://tabler.io/icons) under the MIT license. Kalam and Nunito Sans are distributed through Fontsource under their upstream font licenses. Reddit and Devvit names remain trademarks of Reddit, Inc.

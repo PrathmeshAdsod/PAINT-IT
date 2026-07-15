@@ -133,7 +133,7 @@ Full gate:
 npm run check
 ```
 
-Expected current result: 28 tests pass, type-check passes, lint passes, and Vite reports `Build complete`.
+Expected current result: 27 tests pass, type-check passes, lint passes, and Vite reports `Build complete`.
 
 ## 14. Debug common errors
 

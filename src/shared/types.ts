@@ -34,6 +34,8 @@ export type Challenge = Readonly<{
   imageUrl: string;
   palette: readonly PaletteColor[];
   regions: readonly Region[];
+  /** Flattened [startPixel, runLength] pairs for each region in row-major order. */
+  regionRuns: readonly (readonly number[])[];
   targetAssignments: readonly number[];
   integrityHash: string;
   formulaVersion: 'score-v1';

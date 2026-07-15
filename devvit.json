@@ -32,6 +32,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/publish-daily"
+      },
+      {
+        "label": "Hide this PAINT-IT challenge",
+        "description": "Disable a reported or broken community challenge",
+        "location": "post",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/hide-challenge"
       }
     ]
   },

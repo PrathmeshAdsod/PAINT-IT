@@ -101,6 +101,7 @@ button:disabled { cursor: not-allowed; opacity: 0.42; }
 .canvas-stage { position: relative; width: 100%; min-height: 0; flex: 1; display: grid; place-items: center; overflow: hidden; border: 1px solid #43546a; border-radius: 22px; background: #09172a; box-shadow: 0 18px 34px rgba(0, 0, 0, 0.4); }
 .art-canvas { position: relative; width: min(100%, calc(100dvh - 248px)); aspect-ratio: 1; overflow: hidden; background: var(--paper); }
 .art-canvas > img { display: block; width: 100%; height: 100%; object-fit: cover; transition: filter 650ms ease, opacity 650ms ease; }
+.art-canvas.is-reference > img { filter: grayscale(1) contrast(0.76) brightness(1.14); opacity: 0.42; }
 .art-canvas.is-memory > img { filter: grayscale(1) contrast(0.72) brightness(1.18); opacity: 0.48; }
 .phaser-layer { position: absolute; inset: 0; z-index: 2; }
 .phaser-layer canvas { width: 100% !important; height: 100% !important; display: block; touch-action: none; }

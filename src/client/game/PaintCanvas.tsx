@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, type DragEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, type DragEvent } from 'react';
 import * as Phaser from 'phaser';
 import { z } from 'zod';
-import { distanceToPolygon, pointInPolygon } from '../../shared/geometry';
+import { decodeOwnershipMap, ownedRegionAt } from '../../shared/ownership';
 import type { Challenge } from '../../shared/types';
 
 type PaintCanvasProps = Readonly<{
@@ -12,7 +12,7 @@ type PaintCanvasProps = Readonly<{
   showReference: boolean;
   reducedMotion: boolean;
   focusRegion: number | null;
-  onPaint: (region: number) => void;
+  onPaint: (region: number, colorOverride?: number) => void;
 }>;
 
 const updateSchema = z.object({
@@ -21,6 +21,7 @@ const updateSchema = z.object({
   interactive: z.boolean(),
   reducedMotion: z.boolean(),
   focusRegion: z.number().int().nullable(),
+  showReference: z.boolean(),
 });
 
 class PaintScene extends Phaser.Scene {
@@ -29,21 +30,29 @@ class PaintScene extends Phaser.Scene {
   private selectedColor: number | null = null;
   private interactivePaint = false;
   private reducedMotion = false;
+  private readonly ownership: Int16Array;
+  private previousAssignments: number[] = [];
 
   constructor(challenge: Challenge) {
     super('paint-scene');
     this.challenge = challenge;
+    this.ownership = decodeOwnershipMap(challenge.logicalWidth, challenge.logicalHeight, challenge.regionRuns);
   }
 
   create(): void {
     this.fills = this.challenge.regions.map(() => this.add.graphics());
+    const outlines = this.add.graphics().setDepth(10);
+    outlines.lineStyle(3, 0x4a443b, 0.72);
+    this.challenge.regions.forEach((region) => {
+      outlines.strokePoints(region.polygon.map((point) => new Phaser.Math.Vector2(point.x, point.y)), true);
+    });
     this.game.events.on('paint:update', (value: unknown) => {
       const parsed = updateSchema.safeParse(value);
       if (!parsed.success) return;
       this.selectedColor = parsed.data.selectedColor;
       this.interactivePaint = parsed.data.interactive;
       this.reducedMotion = parsed.data.reducedMotion;
-      this.drawAssignments(parsed.data.assignments, parsed.data.focusRegion);
+      this.drawAssignments(parsed.data.assignments, parsed.data.focusRegion, parsed.data.showReference);
     });
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (!this.interactivePaint || this.selectedColor === null) return;
@@ -53,24 +62,19 @@ class PaintScene extends Phaser.Scene {
         return;
       }
       this.game.events.emit('paint:region', region);
-      this.splash(pointer.worldX, pointer.worldY, this.challenge.palette[this.selectedColor]?.hex ?? '#ffffff');
     });
   }
 
   private regionAt(point: Readonly<{ x: number; y: number }>): number | null {
-    const direct = this.challenge.regions.findIndex((region) => pointInPolygon(point, region.polygon));
-    if (direct >= 0) return direct;
-    const nearby = this.challenge.regions
-      .map((region, index) => ({ index, distance: distanceToPolygon(point, region.polygon) }))
-      .filter((candidate) => candidate.distance <= 12)
-      .sort((a, b) => a.distance - b.distance)[0];
-    return nearby?.index ?? null;
+    return ownedRegionAt(this.ownership, this.challenge.logicalWidth, this.challenge.logicalHeight, point, 8);
   }
 
-  private drawAssignments(assignments: readonly number[], focusRegion: number | null): void {
+  private drawAssignments(assignments: readonly number[], focusRegion: number | null, showReference: boolean): void {
+    const displayedAssignments = showReference ? this.challenge.targetAssignments : assignments;
     this.fills.forEach((graphic, regionIndex) => {
       graphic.clear();
-      const colorIndex = assignments[regionIndex];
+      graphic.setAlpha(1);
+      const colorIndex = displayedAssignments[regionIndex];
       if (colorIndex === undefined || colorIndex < 0) {
         if (focusRegion === regionIndex) {
           graphic.lineStyle(8, 0xf6c65b, 0.95);
@@ -80,22 +84,20 @@ class PaintScene extends Phaser.Scene {
       }
       const color = this.challenge.palette[colorIndex];
       if (!color) return;
-      graphic.fillStyle(Number.parseInt(color.hex.slice(1), 16), 0.88);
-      graphic.fillPoints(this.challenge.regions[regionIndex]!.polygon.map((point) => new Phaser.Math.Vector2(point.x, point.y)), true);
+      graphic.fillStyle(Number.parseInt(color.hex.slice(1), 16), 0.92);
+      const runs = this.challenge.regionRuns[regionIndex] ?? [];
+      for (let pair = 0; pair < runs.length; pair += 2) {
+        const start = runs[pair]!;
+        const length = runs[pair + 1]!;
+        graphic.fillRect(start % this.challenge.logicalWidth, Math.floor(start / this.challenge.logicalWidth), length, 1);
+      }
+      const changed = !showReference && this.previousAssignments[regionIndex] !== colorIndex;
+      if (changed) {
+        graphic.setAlpha(this.reducedMotion ? 0.8 : 0.28);
+        this.tweens.add({ targets: graphic, alpha: 1, duration: this.reducedMotion ? 80 : 340, ease: 'Sine.Out' });
+      }
     });
-  }
-
-  private splash(x: number, y: number, hex: string): void {
-    const color = Number.parseInt(hex.slice(1), 16);
-    const drop = this.add.circle(x, y, 10, color, 0.8).setScale(0.2);
-    this.tweens.add({
-      targets: drop,
-      scale: this.reducedMotion ? 1 : 6,
-      alpha: 0,
-      duration: this.reducedMotion ? 80 : 340,
-      ease: 'Sine.Out',
-      onComplete: () => drop.destroy(),
-    });
+    this.previousAssignments = [...displayedAssignments];
   }
 }
 
@@ -113,6 +115,10 @@ export const PaintCanvas = ({
   const parentId = `paint-canvas-${reactId}`;
   const gameRef = useRef<Phaser.Game | null>(null);
   const onPaintRef = useRef(onPaint);
+  const ownership = useMemo(
+    () => decodeOwnershipMap(challenge.logicalWidth, challenge.logicalHeight, challenge.regionRuns),
+    [challenge]
+  );
 
   useEffect(() => {
     onPaintRef.current = onPaint;
@@ -143,19 +149,22 @@ export const PaintCanvas = ({
   }, [challenge, parentId]);
 
   useEffect(() => {
-    gameRef.current?.events.emit('paint:update', { assignments, selectedColor, interactive, reducedMotion, focusRegion });
-  }, [assignments, selectedColor, interactive, reducedMotion, focusRegion]);
+    gameRef.current?.events.emit('paint:update', { assignments, selectedColor, interactive, reducedMotion, focusRegion, showReference });
+  }, [assignments, selectedColor, interactive, reducedMotion, focusRegion, showReference]);
 
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
-    if (!interactive || selectedColor === null) return;
+    if (!interactive) return;
+    const draggedColor = Number(event.dataTransfer.getData('application/x-paint-it-color'));
+    const color = Number.isInteger(draggedColor) ? draggedColor : selectedColor;
+    if (color === null || color < 0 || color >= challenge.palette.length) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const point = {
       x: ((event.clientX - bounds.left) / bounds.width) * challenge.logicalWidth,
       y: ((event.clientY - bounds.top) / bounds.height) * challenge.logicalHeight,
     };
-    const direct = challenge.regions.findIndex((region) => pointInPolygon(point, region.polygon));
-    if (direct >= 0) onPaint(direct);
+    const region = ownedRegionAt(ownership, challenge.logicalWidth, challenge.logicalHeight, point, 8);
+    if (region !== null) onPaint(region, color);
   };
 
   return (
