@@ -1,0 +1,60 @@
+{
+  "private": true,
+  "name": "paint-it-memory",
+  "version": "0.0.0",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "deploy": "npm run check && devvit upload",
+    "dev": "vite",
+    "dev:reddit": "devvit playtest",
+    "launch": "npm run deploy && devvit publish",
+    "lint": "eslint src",
+    "login": "devvit login",
+    "prettier": "prettier --write .",
+    "prettier:check": "prettier --check .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "type-check": "tsc --build",
+    "check": "npm run type-check && npm run lint && npm run test && npm run build"
+  },
+  "engines": {
+    "node": ">=22.2.0"
+  },
+  "dependencies": {
+    "@devvit/start": "0.13.8",
+    "@devvit/web": "0.13.8",
+    "@fontsource/kalam": "5.2.8",
+    "@fontsource/nunito-sans": "5.2.7",
+    "@hono/node-server": "2.0.8",
+    "@tabler/icons-react": "3.44.0",
+    "devvit": "0.13.8",
+    "hono": "4.12.28",
+    "phaser": "4.2.1",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@tailwindcss/vite": "4.3.2",
+    "@types/node": "^22.19.19",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.3",
+    "eslint": "10.6.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.3",
+    "globals": "17.7.0",
+    "prettier": "3.9.4",
+    "tailwindcss": "4.3.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.63.0",
+    "vite": "8.1.4",
+    "vitest": "4.1.10"
+  },
+  "overrides": {
+    "tmp": "0.2.7"
+  }
+}

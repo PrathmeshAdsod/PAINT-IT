@@ -1,0 +1,142 @@
+[2m6:02:03 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:02:03 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:02:03 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:19:19 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:19:19 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:19:19 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mNotFoundError[22m: Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.
+[39m > removeChildFromContainer node_modules/react-dom/cjs/react-dom-client.development.js:22213:8
+ > runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:871:29
+ > commitDeletionEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14306:16
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14555:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14591:10
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14576:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:15102:10
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14576:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14883:10
+ > flushMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:17979:12
+
+[2m6:19:19 am[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <div> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m6:19:19 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:19:19 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:19:19 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:19:19 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:19:20 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mNotFoundError[22m: Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.
+[39m > removeChildFromContainer node_modules/react-dom/cjs/react-dom-client.development.js:22213:8
+ > runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:871:29
+ > commitDeletionEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14306:16
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14555:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14591:10
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14576:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:15102:10
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14576:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14883:10
+ > flushMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:17979:12
+
+[2m6:19:20 am[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <div> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m6:19:20 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mNotFoundError[22m: Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.
+[39m > removeChildFromContainer node_modules/react-dom/cjs/react-dom-client.development.js:22213:8
+ > runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:871:29
+ > commitDeletionEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14306:16
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14555:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14591:10
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14576:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:15102:10
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14576:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14883:10
+ > flushMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:17979:12
+
+[2m6:19:20 am[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <div> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m6:19:20 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:19:20 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:19:20 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mNotFoundError[22m: Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.
+[39m > removeChildFromContainer node_modules/react-dom/cjs/react-dom-client.development.js:22213:8
+ > runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:871:29
+ > commitDeletionEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14306:16
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14555:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14591:10
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14576:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:15102:10
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14576:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14883:10
+ > flushMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:17979:12
+
+[2m6:19:20 am[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <div> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m6:19:20 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:19:20 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:19:20 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mNotFoundError[22m: Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.
+[39m > removeChildFromContainer node_modules/react-dom/cjs/react-dom-client.development.js:22213:8
+ > runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:871:29
+ > commitDeletionEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14306:16
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14555:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14591:10
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14576:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:15102:10
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14576:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14883:10
+ > flushMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:17979:12
+
+[2m6:19:20 am[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <div> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m6:19:20 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mNotFoundError[22m: Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.
+[39m > removeChildFromContainer node_modules/react-dom/cjs/react-dom-client.development.js:22213:8
+ > runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:871:29
+ > commitDeletionEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14306:16
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14555:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14591:10
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14576:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:15102:10
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14576:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14883:10
+ > flushMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:17979:12
+
+[2m6:19:20 am[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <div> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m6:19:20 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:19:20 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:19:20 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:19:20 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:19:20 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [31m[Unhandled error] [1mNotFoundError[22m: Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.
+[39m > removeChildFromContainer node_modules/react-dom/cjs/react-dom-client.development.js:22213:8
+ > runWithFiberInDEV node_modules/react-dom/cjs/react-dom-client.development.js:871:29
+ > commitDeletionEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14306:16
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14555:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14591:10
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14576:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:15102:10
+ > recursivelyTraverseMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:14576:10
+ > commitMutationEffectsOnFiber node_modules/react-dom/cjs/react-dom-client.development.js:14883:10
+ > flushMutationEffects node_modules/react-dom/cjs/react-dom-client.development.js:17979:12
+
+[2m6:19:20 am[22m [33m[1m[vite][22m[39m [33m[2m(client)[22m[39m [2m[console.warn] [22mAn error occurred in the <div> component.
+
+Consider adding an error boundary to your tree to customize error handling behavior.
+Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+[2m6:19:20 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:22:07 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:22:07 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:22:07 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:22:07 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
+[2m6:22:07 am[22m [31m[1m[vite][22m[39m [31m[2m(client)[22m[39m [2m[console.error] [22mYou are calling ReactDOMClient.createRoot() on a container that has already been passed to createRoot() before. Instead, call root.render() on the existing root instead if you want to update it.
