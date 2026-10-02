@@ -28,7 +28,7 @@
     "@fontsource/kalam": "5.2.8",
     "@fontsource/nunito-sans": "5.2.7",
     "@hono/node-server": "2.0.8",
-    "@tabler/icons-react": "3.44.0",
+    "@tabler/icons-react": "3.45.0",
     "devvit": "0.13.8",
     "hono": "4.12.28",
     "phaser": "4.2.1",
